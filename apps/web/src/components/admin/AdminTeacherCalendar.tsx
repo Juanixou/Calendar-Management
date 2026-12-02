@@ -6,6 +6,7 @@ import type { DatesSetArg, EventContentArg } from "@fullcalendar/core";
 import { GROUP_CLASS_COLOR, resolveStudentColor } from "../../lib/studentColor";
 import { groupSessions } from "../../lib/sessionGrouping";
 import { useAdminClassSessionsInRange, useAdminSessionPackLabels, useAdminStudents } from "../../hooks/useAdminTeacherData";
+import { formatBonoBadge } from "../../lib/sessionPackLabel";
 
 /** Read-only calendar for admins checking a teacher's availability — no drag/drop, no click-to-edit. */
 export function AdminTeacherCalendar({ teacherId }: { teacherId: string }) {
@@ -43,7 +44,7 @@ export function AdminTeacherCalendar({ teacherId }: { teacherId: string }) {
           textColor: "#fff",
           classNames: anyCancelled ? ["opacity-60", "line-through"] : [],
           extendedProps: soleStudent
-            ? { level: soleStudent.level, bonoLabel: sessionPackLabels.get(group.sessions[0]!.id) }
+            ? { level: soleStudent.level, bonoLabel: formatBonoBadge(sessionPackLabels.get(group.sessions[0]!.id)) }
             : {},
         };
       }),
@@ -61,7 +62,7 @@ export function AdminTeacherCalendar({ teacherId }: { teacherId: string }) {
         <div className="truncate font-medium">{arg.event.title}</div>
         {level ? (
           <div className="truncate opacity-90">
-            {level} · {bonoLabel ?? "Fuera de bono"}
+            {level} · {bonoLabel}
           </div>
         ) : null}
       </div>

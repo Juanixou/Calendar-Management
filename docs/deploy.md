@@ -1,5 +1,16 @@
 # Guía de despliegue
 
+## Desarrollo local: ya apunta a producción por defecto
+
+```
+npm run dev
+```
+
+No hace falta ningún flag ni modo especial — esto ya habla con tu Firestore real (usa
+`apps/web/.env.local`), con el mismo login y los mismos datos que la app en producción. El único
+comando que NO apunta a producción es `npm run dev:demo` (datos de prueba locales, sin login) — ver
+más abajo.
+
 Hay **dos despliegues completamente independientes**, que nunca se pisan entre sí:
 
 | | Producción (Firebase Hosting) | Demo pública (GitHub Pages) |

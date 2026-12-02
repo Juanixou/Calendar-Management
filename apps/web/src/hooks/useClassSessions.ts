@@ -21,6 +21,17 @@ export function useClassSessionsInRange(rangeStart: string, rangeEnd: string) {
   });
 }
 
+/**
+ * Every session of the signed-in teacher, any date. For views that slice the whole history
+ * client-side (e.g. the income chart), so changing their date range never triggers a refetch.
+ */
+export function useAllClassSessions() {
+  return useQuery({
+    queryKey: [...SESSIONS_KEY, "all"],
+    queryFn: () => repositories.classSessions.list(),
+  });
+}
+
 export function useClassSessionsByStudent(studentId: string | undefined) {
   return useQuery({
     queryKey: [...SESSIONS_KEY, "student", studentId],

@@ -9,6 +9,7 @@ import { groupSessions } from "../../lib/sessionGrouping";
 import { useStudents } from "../../hooks/useStudents";
 import { useClassSessionsInRange, useScheduleClassOccurrences, useMoveClass, useCompleteClass, useCancelClass, useDeleteClass, useUpdateSessionNotes } from "../../hooks/useClassSessions";
 import { useSessionPackLabels } from "../../hooks/useMonthlySummary";
+import { formatBonoBadge } from "../../lib/sessionPackLabel";
 import { NewSessionDialog } from "./NewSessionDialog";
 import { SessionDetailsDialog, type SessionEntry } from "./SessionDetailsDialog";
 
@@ -72,7 +73,7 @@ export function ClassCalendar() {
           textColor: "#fff",
           classNames: anyCancelled ? ["opacity-60", "line-through"] : [],
           extendedProps: soleStudent
-            ? { level: soleStudent.level, bonoLabel: sessionPackLabels.get(group.sessions[0]!.id) }
+            ? { level: soleStudent.level, bonoLabel: formatBonoBadge(sessionPackLabels.get(group.sessions[0]!.id)) }
             : {},
         };
       }),
@@ -86,7 +87,7 @@ export function ClassCalendar() {
         <div className="truncate font-medium">{arg.event.title}</div>
         {level ? (
           <div className="truncate opacity-90">
-            {level} · {bonoLabel ?? "Fuera de bono"}
+            {level} · {bonoLabel}
           </div>
         ) : null}
       </div>

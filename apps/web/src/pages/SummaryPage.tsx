@@ -1,15 +1,25 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Printer } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { useStudents } from "../hooks/useStudents";
-import { useMonthlySummaries, usePackProgresses, usePackTimelines, useYearlySummaries } from "../hooks/useMonthlySummary";
+import { useClassSessionsInRange } from "../hooks/useClassSessions";
+import {
+  useMonthlySummaries,
+  usePackProgresses,
+  usePackTimelines,
+  useSessionPackLabels,
+  useYearlySummaries,
+} from "../hooks/useMonthlySummary";
 import { useTeacherProfile } from "../hooks/useTeacherProfile";
 import { StudentSummaryRow } from "../components/students/StudentSummaryRow";
+import { IncomeTrendSection } from "../components/summary/IncomeTrendSection";
 import { MonthSwitcher, type MonthCursor } from "../components/shared/MonthSwitcher";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
-import { MONTH_LABELS } from "../lib/monthLabels";
 import { formatCurrency } from "../lib/currency";
+import { getMonthRange, TEACHER_TIMEZONE } from "../lib/timezone";
+import { downloadMonthlyLogCsv, type MonthlyLogInput } from "../lib/exportMonthlyLog";
+import { downloadMonthlyReportPdf } from "../lib/exportMonthlyReport";
 
 export function SummaryPage() {
   const { data: allStudents = [] } = useStudents();
@@ -26,6 +36,22 @@ export function SummaryPage() {
   const summaries = useMonthlySummaries(students, monthCursor.year, monthCursor.month);
   const packProgresses = usePackProgresses(students, monthCursor.year, monthCursor.month, true);
   const packTimelines = usePackTimelines(students, true);
+  const sessionPackLabels = useSessionPackLabels(students);
+  const monthRange = useMemo(
+    () => getMonthRange(TEACHER_TIMEZONE, new Date(monthCursor.year, monthCursor.month - 1, 15)),
+    [monthCursor],
+  );
+  const { data: monthSessions = [] } = useClassSessionsInRange(monthRange.start, monthRange.end);
+  const exportInput: MonthlyLogInput = {
+    teacherName: `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim(),
+    year: monthCursor.year,
+    month: monthCursor.month,
+    students,
+    sessions: monthSessions,
+    sessionPackLabels,
+    packTimelines,
+    pricePerClass,
+  };
   const rows = summaries.map(({ student, summary }, index) => ({
     student,
     summary,
@@ -68,7 +94,7 @@ export function SummaryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Resumen</h1>
           <p className="text-sm text-slate-500">Horas impartidas, actividad de bonos e ingresos por alumno.</p>
@@ -83,24 +109,19 @@ export function SummaryPage() {
             </span>
           </Card>
           <MonthSwitcher cursor={monthCursor} onChange={setMonthCursor} />
-          <Button variant="secondary" size="sm" onClick={() => window.print()} disabled={students.length === 0}>
-            <Printer className="h-4 w-4" />
+          <Button variant="secondary" size="sm" disabled={students.length === 0} onClick={() => downloadMonthlyLogCsv(exportInput)}>
+            <Download className="h-4 w-4" />
+            Exportar CSV
+          </Button>
+          <Button variant="secondary" size="sm" disabled={students.length === 0} onClick={() => downloadMonthlyReportPdf(exportInput)}>
+            <FileText className="h-4 w-4" />
             Exportar PDF
           </Button>
         </div>
       </div>
 
-      <div className="hidden print:block">
-        <h1 className="text-xl font-bold text-slate-900">
-          Resumen · {MONTH_LABELS[monthCursor.month - 1]} {monthCursor.year}
-        </h1>
-        <p className="text-sm text-slate-500">
-          Generado el {new Intl.DateTimeFormat("es-ES", { dateStyle: "long" }).format(new Date())}
-        </p>
-      </div>
-
       {pricePerClass === 0 ? (
-        <p className="text-sm text-slate-500 print:hidden">
+        <p className="text-sm text-slate-500">
           Configura tu{" "}
           <Link to="/perfil" className="font-medium text-brand-600 hover:underline">
             precio por clase
@@ -113,10 +134,8 @@ export function SummaryPage() {
         <Card className="p-8 text-center text-sm text-slate-500">Todavía no hay alumnos.</Card>
       ) : (
         <>
-          <p className="text-xs text-slate-400 sm:hidden print:hidden">
-            Desliza la tabla hacia los lados para ver todas las columnas →
-          </p>
-          <Card className="overflow-x-auto p-5 print:border-none print:shadow-none">
+          <p className="text-xs text-slate-400 sm:hidden">Desliza la tabla hacia los lados para ver todas las columnas →</p>
+          <Card className="overflow-x-auto p-5">
             <table className="w-full min-w-[920px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
@@ -159,6 +178,9 @@ export function SummaryPage() {
           </Card>
         </>
       )}
+
+      {/* The teacher's own income history. Deliberately not part of the admin "Profesores" view. */}
+      {pricePerClass > 0 ? <IncomeTrendSection pricePerClass={pricePerClass} /> : null}
     </div>
   );
 }

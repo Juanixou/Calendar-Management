@@ -248,12 +248,14 @@ export class MonthlySummaryService {
 
   /**
    * For every session (any status — scheduling already commits a seat), which pack it falls under
-   * and its 1-based position within it (e.g. "4/10"), in FIFO/chronological order. A session maps
-   * to `undefined` when it falls beyond every purchased pack's capacity ("Fuera de bono") — this is
-   * meant for calendar cards, so a teacher sees immediately when a class (even a future scheduled
-   * one) isn't covered by any bono, not just after the fact.
+   * and its 1-based position(s) within it (e.g. class 4 of a 10-pack — `positionStart === positionEnd
+   * === 4`; a 2h class spanning classes 5-6 has `positionStart 5, positionEnd 6`), in FIFO/
+   * chronological order. A session maps to `undefined` when it falls beyond every purchased pack's
+   * capacity ("Fuera de bono") — this is meant for calendar cards and CSV exports, so a teacher sees
+   * immediately when a class (even a future scheduled one) isn't covered by any bono, not just after
+   * the fact.
    */
-  async getSessionPackLabels(studentId: string): Promise<Map<string, string | undefined>> {
+  async getSessionPackLabels(studentId: string): Promise<Map<string, SessionPackLabel | undefined>> {
     const [purchases, sessions] = await Promise.all([
       this.packs.listByStudent(studentId),
       this.sessions.listByStudent(studentId),
@@ -263,14 +265,15 @@ export class MonthlySummaryService {
       (a, b) => a.start.localeCompare(b.start) || a.createdAt.localeCompare(b.createdAt),
     );
 
-    const labels = new Map<string, string | undefined>();
+    const labels = new Map<string, SessionPackLabel | undefined>();
     let cumulative = 0;
     let packIndex = 0;
     let packStartOffset = 0;
 
     for (const session of chronologicalSessions) {
       const before = cumulative;
-      cumulative = round2(cumulative + durationHours(session));
+      const hours = durationHours(session);
+      cumulative = round2(cumulative + hours);
 
       while (packIndex < purchases.length && before >= round2(packStartOffset + purchases[packIndex]!.classesAmount)) {
         packStartOffset = round2(packStartOffset + purchases[packIndex]!.classesAmount);
@@ -283,12 +286,19 @@ export class MonthlySummaryService {
       }
 
       const pack = purchases[packIndex]!;
-      const positionInPack = Math.round(round2(before - packStartOffset)) + 1;
-      labels.set(session.id, `${positionInPack}/${pack.classesAmount}`);
+      const positionStart = Math.round(round2(before - packStartOffset)) + 1;
+      const positionEnd = Math.min(Math.round(round2(before - packStartOffset + hours)), pack.classesAmount);
+      labels.set(session.id, { pack, positionStart, positionEnd });
     }
 
     return labels;
   }
+}
+
+export interface SessionPackLabel {
+  pack: ClassPackPurchase;
+  positionStart: number;
+  positionEnd: number;
 }
 
 function isBeforeOrInMonth(iso: string, year: number, month: number): boolean {

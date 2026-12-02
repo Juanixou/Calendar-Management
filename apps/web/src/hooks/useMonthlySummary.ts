@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import type { MonthlySummary, PackProgress, PackTimelineEntry, Student, YearlySummary } from "@gestion-clases/core";
+import type { MonthlySummary, PackProgress, PackTimelineEntry, SessionPackLabel, Student, YearlySummary } from "@gestion-clases/core";
 import { services } from "../lib/repositories";
 
 export function useStudentBalance(studentId: string | undefined) {
@@ -116,10 +116,11 @@ export function usePackTimelines(
 }
 
 /**
- * Merges every given student's session→bono-label map into one (sessionId -> "4/10", or undefined
- * for "Fuera de bono"). Meant for calendar cards, which show many students' sessions at once.
+ * Merges every given student's session→bono-label map into one (which pack + 1-based position(s) a
+ * session occupies, or undefined for "Fuera de bono"). Meant for calendar cards and CSV exports,
+ * which show many students' sessions at once.
  */
-export function useSessionPackLabels(students: Student[]): Map<string, string | undefined> {
+export function useSessionPackLabels(students: Student[]): Map<string, SessionPackLabel | undefined> {
   const results = useQueries({
     queries: students.map((student) => ({
       queryKey: ["sessionPackLabels", student.id],
@@ -127,7 +128,7 @@ export function useSessionPackLabels(students: Student[]): Map<string, string | 
     })),
   });
 
-  const merged = new Map<string, string | undefined>();
+  const merged = new Map<string, SessionPackLabel | undefined>();
   for (const result of results) {
     if (!result.data) continue;
     for (const [sessionId, label] of result.data) merged.set(sessionId, label);

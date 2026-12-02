@@ -1,5 +1,13 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { MonthlySummary, NewClassPackPurchase, PackProgress, PackTimelineEntry, Student, TeacherProfile } from "@gestion-clases/core";
+import type {
+  MonthlySummary,
+  NewClassPackPurchase,
+  PackProgress,
+  PackTimelineEntry,
+  SessionPackLabel,
+  Student,
+  TeacherProfile,
+} from "@gestion-clases/core";
 import { getAdminContainer } from "../lib/adminContainer";
 
 export function useAdminTeacherProfile(teacherId: string | undefined) {
@@ -155,7 +163,7 @@ export function useAdminMonthlySummaries(
 }
 
 /** Merges every given student's session→bono-label map into one — see `useSessionPackLabels`. */
-export function useAdminSessionPackLabels(teacherId: string, students: Student[]): Map<string, string | undefined> {
+export function useAdminSessionPackLabels(teacherId: string, students: Student[]): Map<string, SessionPackLabel | undefined> {
   const results = useQueries({
     queries: students.map((student) => ({
       queryKey: ["admin", "sessionPackLabels", teacherId, student.id],
@@ -163,7 +171,7 @@ export function useAdminSessionPackLabels(teacherId: string, students: Student[]
     })),
   });
 
-  const merged = new Map<string, string | undefined>();
+  const merged = new Map<string, SessionPackLabel | undefined>();
   for (const result of results) {
     if (!result.data) continue;
     for (const [sessionId, label] of result.data) merged.set(sessionId, label);

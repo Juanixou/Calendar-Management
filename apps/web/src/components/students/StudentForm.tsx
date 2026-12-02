@@ -92,7 +92,22 @@ export function StudentForm({
               aria-label={`Color ${hex}`}
             />
           ))}
+          <label
+            className="relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-full border-2 border-slate-200"
+            title="Color personalizado"
+          >
+            <input
+              type="color"
+              value={color ?? "#94a3b8"}
+              onChange={(e) => setColor(e.target.value)}
+              className="absolute -left-1 -top-1 h-10 w-10 cursor-pointer border-0 p-0"
+              aria-label="Elegir color personalizado"
+            />
+          </label>
         </div>
+        {color && !PALETTE.includes(color) ? (
+          <p className="mt-1 text-xs text-slate-500">Color personalizado: {color}</p>
+        ) : null}
       </div>
 
       <div>

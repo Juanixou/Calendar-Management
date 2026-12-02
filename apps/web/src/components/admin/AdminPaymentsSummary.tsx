@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { Printer } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import {
+  useAdminClassSessionsInRange,
   useAdminMonthlySummaries,
   useAdminPackProgressesForMonth,
   useAdminPackTimelines,
+  useAdminSessionPackLabels,
   useAdminStudents,
   useAdminTeacherProfile,
 } from "../../hooks/useAdminTeacherData";
@@ -12,6 +14,9 @@ import { MonthSwitcher, type MonthCursor } from "../shared/MonthSwitcher";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { formatCurrency } from "../../lib/currency";
+import { getMonthRange, TEACHER_TIMEZONE } from "../../lib/timezone";
+import { downloadMonthlyLogCsv, type MonthlyLogInput } from "../../lib/exportMonthlyLog";
+import { downloadMonthlyReportPdf } from "../../lib/exportMonthlyReport";
 
 export function AdminPaymentsSummary({ teacherId }: { teacherId: string }) {
   const { data: allStudents = [] } = useAdminStudents(teacherId);
@@ -28,6 +33,22 @@ export function AdminPaymentsSummary({ teacherId }: { teacherId: string }) {
   const summaries = useAdminMonthlySummaries(teacherId, students, monthCursor.year, monthCursor.month);
   const packProgresses = useAdminPackProgressesForMonth(teacherId, students, monthCursor.year, monthCursor.month, true);
   const packTimelines = useAdminPackTimelines(teacherId, students, true);
+  const sessionPackLabels = useAdminSessionPackLabels(teacherId, students);
+  const monthRange = useMemo(
+    () => getMonthRange(TEACHER_TIMEZONE, new Date(monthCursor.year, monthCursor.month - 1, 15)),
+    [monthCursor],
+  );
+  const { data: monthSessions = [] } = useAdminClassSessionsInRange(teacherId, monthRange.start, monthRange.end);
+  const exportInput: MonthlyLogInput = {
+    teacherName: `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim(),
+    year: monthCursor.year,
+    month: monthCursor.month,
+    students,
+    sessions: monthSessions,
+    sessionPackLabels,
+    packTimelines,
+    pricePerClass,
+  };
   const rows = summaries.map(({ student, summary }, index) => ({
     student,
     summary,
@@ -54,16 +75,20 @@ export function AdminPaymentsSummary({ teacherId }: { teacherId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthSwitcher cursor={monthCursor} onChange={setMonthCursor} />
-        <Button variant="secondary" size="sm" onClick={() => window.print()} disabled={students.length === 0}>
-          <Printer className="h-4 w-4" />
+        <Button variant="secondary" size="sm" disabled={students.length === 0} onClick={() => downloadMonthlyLogCsv(exportInput)}>
+          <Download className="h-4 w-4" />
+          Exportar CSV
+        </Button>
+        <Button variant="secondary" size="sm" disabled={students.length === 0} onClick={() => downloadMonthlyReportPdf(exportInput)}>
+          <FileText className="h-4 w-4" />
           Exportar PDF
         </Button>
       </div>
 
       {pricePerClass === 0 ? (
-        <p className="text-sm text-slate-500 print:hidden">
+        <p className="text-sm text-slate-500">
           Este profesor todavía no ha configurado su precio por clase, así que los ingresos no se pueden calcular.
         </p>
       ) : null}
@@ -71,7 +96,7 @@ export function AdminPaymentsSummary({ teacherId }: { teacherId: string }) {
       {students.length === 0 ? (
         <Card className="p-8 text-center text-sm text-slate-500">Este profesor todavía no tiene alumnos.</Card>
       ) : (
-        <Card className="overflow-x-auto p-5 print:border-none print:shadow-none">
+        <Card className="overflow-x-auto p-5">
           <table className="w-full min-w-[920px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
